@@ -111,6 +111,9 @@ int main(object me, string arg) {
     if (!target->is_character())
         return notify_fail("看清楚一点，那并不是生物。\n");
 
+    if (userp(target) && !wizardp(me) && target->is_newbie_protected(me))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
+
     if (target->query_competitor())
         return notify_fail("人家正在和别人比武，你要是暗算人家"
             "也未免太无耻了吧？\n");

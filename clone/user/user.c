@@ -50,6 +50,7 @@ varargs string calc_sec_id(int raw);
 #define MAX_COMMAND_ONE_SECTION 40
 #define MAX_SAY_ONE_SECTION 4
 #define BAN_SAY_PERIOD 60
+#define NEWBIE_PROTECT_EXP 10000
 
 int query_current_neili_limit();
 int query_neili_limit();
@@ -59,6 +60,21 @@ int query_potential_limit();
 int query_experience_limit();
 
 int is_user() { return 1; }
+
+varargs int is_newbie_protected(object attacker) {
+    string id;
+
+    if (wizardp(this_object()))
+        return 0;
+    if (query("combat_exp") >= NEWBIE_PROTECT_EXP)
+        return 0;
+    if (objectp(attacker)) {
+        id = attacker->query("id");
+        if (stringp(id) && (is_killing(id) || is_want_kill(id)))
+            return 0;
+    }
+    return 1;
+}
 
 // 判断是否具有管理权限：如果是版本发布站点或是通过 PASSWD
 // 命令设置过，则具有管理权限。具有该权限的巫师可是使用诸如
@@ -581,11 +597,15 @@ int accept_fight(object ob) {
 }
 
 int accept_hit(object ob) {
+    if (userp(ob) && !wizardp(ob) && is_newbie_protected(ob))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
     message_vision(HIW "$N" HIW "大喝道：「好个" + ob->name() + HIW "，你要干什么？」\n" NOR, this_object(), ob);
     return 1;
 }
 
 int accept_kill(object ob) {
+    if (userp(ob) && !wizardp(ob) && is_newbie_protected(ob))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
     if (is_killing(ob))
         return 1;
 
@@ -596,11 +616,15 @@ int accept_kill(object ob) {
 }
 
 int accept_ansuan(object who) {
+    if (userp(who) && !wizardp(who) && is_newbie_protected(who))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
     command(random(2) ? "say 嗯！怎么……" : "say 啊！不好！");
     return 1;
 }
 
 int accept_touxi(object who) {
+    if (userp(who) && !wizardp(who) && is_newbie_protected(who))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
     switch (random(2)) {
         case 0:
             message_vision(HIW "$N" HIW "大吃一惊，叫道：「好你个" +

@@ -38,6 +38,19 @@ int completeQuest(object who, object me) {
     return doReward(who, me);
 }
 
+protected void confirm_quest_assignment(string input, object player, string quest_file) {
+    object qob;
+
+    ::confirm_quest_assignment(input, player, quest_file);
+    if (!objectp(player) || !stringp(quest_file) || !player->getToDo(quest_file))
+        return;
+    qob = load_object(quest_file);
+    if (objectp(qob) && function_exists("on_assign", qob)) {
+        qob->on_assign(player);
+        player->save();
+    }
+}
+
 #define ONE_DAY (86400 / DATE_SCALE)
 #define MAX_QUEST_LEVEL 3
 

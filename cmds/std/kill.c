@@ -23,6 +23,9 @@ int main(object me, string arg) {
     if (!obj->is_character() || obj->is_corpse())
         return notify_fail("看清楚一点，那并不是活物。\n");
 
+    if (userp(obj) && !wizardp(me) && obj->is_newbie_protected(me))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
+
     if (obj == me)
         return notify_fail("用 suicide 指令会比较快:)。\n");
 

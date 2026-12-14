@@ -1,4 +1,32 @@
 ------------------------------------------------------------
+$BBLU$$HIW$                    【段氏皇族新手指引】                    $NOR$
+------------------------------------------------------------
+    $HIY$一、入王府拜师$NOR$（方向逐步输入）
+    王府大门由褚万里把守。进府走 in e e n n 到花厅，再走 n ne n
+    到内堂，向镇南王段正淳拜师（$HIC$bai duan zhengchun$NOR$）。
+    用 cha duan zhengchun 查看所授武功。攒下经验和潜能后，可用
+    xue duan zhengchun force 1 请教基本内功，再学段氏心法、天南步法。
+
+    $HIY$二、走访王府$NOR$
+    从内堂走 s sw s 回花厅。往东到书房，可向朱丹臣请教笔法。
+    花厅西边的厨房有大理雪梨（get xue li）和普洱茶（get chahu）。
+    从花厅往北，再往西北（n nw）到练武场。日后想拜段正明，
+    须有五万正神、四十万经验，段氏心法也要练到一百级。
+
+    $HIY$三、在襄阳换车去扬州$NOR$
+    从花厅走 s s w w out 回王府大门。走 s w s s 到中心广场，
+    再走 s w s w 到大理马厩。先用 $HIC$goto xiangyang$NOR$ 乘车去襄阳，
+    等下车后再用 $HIC$goto yangzhou$NOR$。从扬州马厩走 w w s e 到客店。
+    趁经验未满一万，找周不通 $HIC$ask butong about quest$NOR$ 领首环，
+    七环详情见 help tutorial。
+
+    $HIY$四、回府领师门差事$NOR$
+    从扬州客店走 w n e e 到马厩，乘车（$HIC$goto xiangyang$NOR$）到襄阳，
+    再换车（$HIC$goto dali$NOR$）回大理。下车走 e n e n 到中心广场，
+    再走 n n e n 回王府大门。照来路进内堂，找段正淳领师门差事
+    （$HIC$quest duan zhengchun$NOR$），条件见 help quest。
+
+------------------------------------------------------------
 $BBLU$$HIW$                    【段氏皇族人物简介】                    $NOR$
 ------------------------------------------------------------
 

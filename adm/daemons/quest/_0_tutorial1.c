@@ -36,12 +36,13 @@ string getDetail() {
     string msg;
 
     msg = "根据周不通的指引，熟悉怎么在江湖上生存。\n";
-    msg += HIY "(提示：如果一个NPC名称前面有 ! 就代表有适合你的任务)\n\n" NOR;
+    msg += HIY "名字前有 ! 的人，正有差事托付给你。\n\n" NOR;
     msg += "扬州铁匠铺招学徒打铁，虽然比较累，但没有任何要求，正适合初入江湖的你。\n";
-    msg += "铁匠铺在东大街，如果你使用mudlet客户端，可自动寻路（指令：gtr 17）。\n\n";
+    msg += "铁匠铺在东大街，用 Mudlet 可自动寻路（gtr 17）。\n";
+    msg += "从扬州客店往西、往南到中央广场，再往东走两步，向南便是打铁铺。\n\n";
     msg += HIG "任务要求：帮铁匠打铁20次\n" NOR;
-    msg += HIY "(提示：在打铁匠向铁匠 ask tie jiang about job 开始工作)\n";
-    msg += HIY "(提示：可以使用record指令查看打铁记录)\n" NOR;
+    msg += HIY "找铁匠领活（ask tie jiang about job）。\n" NOR;
+    msg += HIY "输入 record 可查看打铁记录。\n" NOR;
     return msg;
 }
 
@@ -94,8 +95,15 @@ mapping getItem() {
 // 2. 殺了足夠數量的怪物之外
 // 有需要的話，還可以自訂完成任務條件
 // return 1;為滿足條件, return 0;為失敗
+void on_assign(object player) {
+    player->set("state/tutorial1_smith_base", player->query("mark/job_smith"));
+}
+
 int postCondition(object player, object npc) {
-    return player->query("mark/job_smith") >= 20;
+    int base;
+
+    base = player->query("state/tutorial1_smith_base");
+    return player->query("mark/job_smith") >= base + 20;
 }
 
 // 完成任務的NPC (以檔名來識別，注意加上`.c`)

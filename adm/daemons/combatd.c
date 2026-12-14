@@ -33,6 +33,8 @@ inherit F_CLEAN_UP;
 
 #define MAX_KILL_TIMES_PERMAN 2
 #define MAX_KILL_TIMES_PERDAY 8
+#define NEWBIE_DEATH_EXP 10000
+#define NEWBIE_DEATH_GRACE 3
 
 // 经验底线(random(my_exp) > EXP_LIMIT，则不加经验)
 #define EXP_LIMIT 200000
@@ -1622,6 +1624,7 @@ void killer_reward(object killer, object victim) {
     int shen_delta;
     mapping ks, vs, kcombat;
     int flag;
+    int grace;
 
     if (!objectp(victim))
         return;
@@ -1775,40 +1778,47 @@ void killer_reward(object killer, object victim) {
         victim->apply_condition("die_guard", 6000);
 
         if (victim->query("skybook/guard/death") < 1 && victim->query_temp("guard_death") < 1) {
-            // adjust shen
-            vs["shen"] -= vs["shen"] / 10;
+            if (victim->query("combat_exp") < NEWBIE_DEATH_EXP &&
+                victim->query("state/newbie_death_grace") < NEWBIE_DEATH_GRACE) {
+                grace = victim->query("state/newbie_death_grace") + 1;
+                victim->set("state/newbie_death_grace", grace);
+                tell_object(victim, HIC "初入江湖，冥冥中似有神明护佑，你此番并无修为损失（尚余" +
+                    chinese_number(NEWBIE_DEATH_GRACE - grace) + "次庇护）。\n" NOR);
+            } else {
+                // adjust shen
+                vs["shen"] -= vs["shen"] / 10;
 
-            if (vs["max_neili"] >= 20)
-                vs["max_neili"] -= 20;
-            else
-                vs["max_neili"] = 0;
+                if (vs["max_neili"] >= 20)
+                    vs["max_neili"] -= 20;
+                else
+                    vs["max_neili"] = 0;
 
-            // adjust combat exp.
-            vs["combat_exp"] -= vs["combat_exp"] * 3 / 100;
+                // adjust combat exp.
+                vs["combat_exp"] -= vs["combat_exp"] * 3 / 100;
 
-            // adjust weiwang
-            vs["weiwang"] -= vs["weiwang"] / 10;
+                // adjust weiwang
+                vs["weiwang"] -= vs["weiwang"] / 10;
 
-            // adjust score
-            vs["score"] -= vs["score"] / 10;
+                // adjust score
+                vs["score"] -= vs["score"] / 10;
 
-            // remove vendetta
-            map_delete(vs, "vendetta");
+                // remove vendetta
+                map_delete(vs, "vendetta");
 
-            // lost half of potential
-            if (vs["potential"] > vs["learned_points"])
-                vs["potential"] += (vs["learned_points"] - vs["potential"]) / 2;
+                // lost half of potential
+                if (vs["potential"] > vs["learned_points"])
+                    vs["potential"] += (vs["learned_points"] - vs["potential"]) / 2;
 
-            // lost half of experience
-            if (vs["experience"] > vs["learned_experience"])
-                vs["experience"] += (vs["learned_experience"] - vs["experience"]) / 2;
+                // lost half of experience
+                if (vs["experience"] > vs["learned_experience"])
+                    vs["experience"] += (vs["learned_experience"] - vs["experience"]) / 2;
 
-            //生死玄关 by 薪有所属
-            if (!victim->query("death"))
-                flag = 100;  //没打通生死玄关时掉技能几率为百分之百
-                else {
-                    // 按照实战经验修正掉技能几率，经验越高越不容易死亡掉技能
-                    /*
+                //生死玄关 by 薪有所属
+                if (!victim->query("death"))
+                    flag = 100;  //没打通生死玄关时掉技能几率为百分之百
+                    else {
+                        // 按照实战经验修正掉技能几率，经验越高越不容易死亡掉技能
+                        /*
                 if (victim->query("combat_exp")>= 100000000)
                     flag=0;//打通生死玄关且exp 1亿以上时百分之百不掉技能
                 else if (victim->query("combat_exp")>= 80000000) flag=10;
@@ -1819,24 +1829,25 @@ void killer_reward(object killer, object victim) {
                 else if (victim->query("combat_exp")>= 5000000) flag=60;
                 else flag = 70;
                 */
-                    //调整death效果 2017-01-30
-                    if (victim->query("combat_exp") >= 50000000)
-                        flag = 0;
-                    else if (victim->query("combat_exp") >= 30000000)
-                        flag = 10;
-                    else if (victim->query("combat_exp") >= 20000000)
-                        flag = 20;
-                    else if (victim->query("combat_exp") >= 15000000)
-                        flag = 30;
-                    else if (victim->query("combat_exp") >= 10000000)
-                        flag = 40;
-                    else if (victim->query("combat_exp") >= 5000000)
-                        flag = 50;
-                    else
-                        flag = 70;
-                }
-            if (random(100) < flag)
-                victim->skill_death_penalty();
+                        //调整death效果 2017-01-30
+                        if (victim->query("combat_exp") >= 50000000)
+                            flag = 0;
+                        else if (victim->query("combat_exp") >= 30000000)
+                            flag = 10;
+                        else if (victim->query("combat_exp") >= 20000000)
+                            flag = 20;
+                        else if (victim->query("combat_exp") >= 15000000)
+                            flag = 30;
+                        else if (victim->query("combat_exp") >= 10000000)
+                            flag = 40;
+                        else if (victim->query("combat_exp") >= 5000000)
+                            flag = 50;
+                        else
+                            flag = 70;
+                    }
+                if (random(100) < flag)
+                    victim->skill_death_penalty();
+            }
         } else {
             if (!victim->query_temp("guard_death"))
                 victim->add("skybook/guard/death", -1);

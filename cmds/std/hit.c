@@ -19,6 +19,9 @@ int main(object me, string arg) {
     if (!obj->is_character())
         return notify_fail("看清楚一点，那并不是你能招呼的对象。\n");
 
+    if (userp(obj) && !wizardp(me) && obj->is_newbie_protected(me))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
+
     if (!living(obj))
         return notify_fail("你还要打？不如杀了算了。\n");
 

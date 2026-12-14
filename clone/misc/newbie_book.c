@@ -19,6 +19,8 @@ void create() {
     }
 }
 
+int query_autoload() { return 1; }
+
 void init() {
     add_action("do_du", "read");
 }

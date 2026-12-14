@@ -17,6 +17,7 @@ LONG);
         CLASS_D("hu") + "/hufei": 1,
     ]));
     set("valid_startroom", 1);
+    set("no_fight", 1);
     setup();
     "/clone/board/hu_b"->foo();
 

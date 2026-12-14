@@ -8,6 +8,7 @@ void create() {
 满名家的字画，非常之醒目。
 LONG);
     set("valid_startroom", 1);
+    set("no_fight", 1);
     set("exits", ([
         "north": __DIR__ "liangong",
         "southdown": __DIR__ "yuanzi",

@@ -28,21 +28,20 @@ int noGiveUp() { return 0; }
 
 // 任務名稱
 string getName() {
-    return FCC(118) "郭府打工（9527？）" NOR;
+    return FCC(118) "郭府报到" NOR;
 }
 
 // 任務描述
 string getDetail() {
     string msg;
 
-    msg = "根据周不通的指引，熟悉怎么在江湖上生存。\n\n";
-    msg += "去襄阳加入郭府，然后在郭府打工并学习基础的武功。\n";
-    msg += HIG "任务要求：到郭府找郭靖报到（指令：ask guo about quest）\n" NOR;
-    msg += "加入郭府后必须经验超过四万后才能离开，工作越勤奋离开时奖励越多。\n";
-    msg += "步行去襄阳有点远，使用mudlet客户端可自动寻路（指令：gtr 1013）。\n";
-    msg += "推荐方式为骑马去襄阳到郭府（路径：rideto xiangyang;w;n）。\n";
-    msg += HIY "(提示：在醉仙楼后院马厩可以找马骑(指令：ride|unride|rideto))\n" NOR;
-    msg += HIY "(提示：马厩是游戏中最基础的交通枢纽，玩家可以乘马车到其它城市)\n" NOR;
+    msg = HIG "到襄阳郭府门前向武敦儒报到（ask wu dunru about quest）。\n" NOR;
+    msg += "报到无须进府，已拜师或经验超过五千也能交差。若他没听清，再问一遍。\n";
+    msg += "进府须经验不超过五千。报到可得经验，有意进府者可先向他请缨（join 郭府）。\n";
+    msg += HIY "进府后须在府内锻炼到四万经验，回大门找武敦儒才能离开。\n\n" NOR;
+    msg += "用 Mudlet 可自动寻路（gtr 1013）。\n";
+    msg += "从扬州客店往西、北、东、东到马厩，骑马前往襄阳（rideto xiangyang）。\n";
+    msg += "从襄阳中央广场往西，再往北便是郭府大门。\n";
     return msg;
 }
 
@@ -72,11 +71,9 @@ string getAssigner() {
 string *getAssignMessage() {
     // $ME為NPC, $YOU為player
     string *msg = ({
-        "$ME对$YOU说到：" HIG "除了打铁，游戏中还有大量适合新手的工作。\n" NOR,
-        "$ME对$YOU说到：" HIG "比如心灵手巧的女玩家可以去杂货铺二楼找曾柔做裁缝。\n" NOR,
-        "$ME对$YOU说到：" HIG "还有磨药、抄书、种药等等，更多工作可以help work了解。\n" NOR,
-        "$ME对$YOU说到：" HIG "但是对新玩家最好的工作之一还是去襄阳郭府找郭大侠收留。\n" NOR,
-        "$ME对$YOU说到：" HIG "去郭府找郭靖大侠，获取郭大侠的赏识，学会郭氏心法吧。\n" NOR,
+        "$ME对$YOU说道：" HIG "请到襄阳郭府门前向武敦儒报到（ask wu dunru about quest）。\n" NOR,
+        "$ME对$YOU说道：" HIG "报到无须进府。进府须经验不超过五千，有意帮忙可先请缨（join 郭府）。\n" NOR,
+        "$ME对$YOU叮嘱道：" HIY "一旦进府，须在府内锻炼到四万经验，回大门找武敦儒才能离开。\n" NOR,
     });
     return msg;
 }
@@ -97,21 +94,28 @@ mapping getItem() {
 // 有需要的話，還可以自訂完成任務條件
 // return 1;為滿足條件, return 0;為失敗
 int postCondition(object player, object npc) {
-    return 1;
+    object gate;
+
+    if (player->query("mark/guofu_ok") || player->query("mark/guofu_out") ||
+        player->query("mark/guofu_over") || mapp(player->query("family")))
+        return 1;
+
+    // 拒绝超出经验门槛者时不写标记。任务已核对武敦儒，未入府者在大门当面报到即可。
+    gate = find_object("/d/wuguan/guofu_gate");
+    return objectp(gate) && environment(player) == gate && objectp(npc) && environment(npc) == gate;
 }
 
 // 完成任務的NPC (以檔名來識別，注意加上`.c`)
 string getRewarder() {
-    return "/d/wuguan/npc/guojing.c";  // 郭靖
+    return "/d/wuguan/npc/wudunru.c";  // 武敦儒
 }
 
 // 完成任務時的訊息
 string *getRewardMessage() {
     // $ME為NPC, $YOU為player
     string *msg = ({
-        CYN "$ME对$YOU说到：" HIG "欢迎来到郭府。\n" NOR,
-        CYN "$ME对$YOU说到：" HIG "现在蒙古人围攻襄阳，你的实力过于低微，现在这里做做后勤吧。\n" NOR,
-        CYN "$ME对$YOU说到：" HIG "去找耶律齐工作，如能勤奋刻苦，我便传授你一些技能。\n" NOR,
+        CYN "$ME向$YOU抱拳道：" HIG "少侠已在郭府门前报到，回扬州时替我向周不通问好。\n" NOR,
+        CYN "$ME对$YOU说道：" HIG "进府帮忙须经验不超过五千。一旦进府，就得在府内锻炼到四万经验，回大门找我才能离开。\n" NOR,
     });
     return msg;
 }

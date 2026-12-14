@@ -15,26 +15,36 @@ mapping born = ([
         "born": "西域人氏",
         "surname": "欧阳",
         "startroom": "/d/baituo/dating",
+        "help": "ouyang",
+        "guide": "欲拜欧阳克，先从大厅往北走三步，西进内室看花盆（look pen）。\n",
     ]),
     "关外胡家": ([
         "born": "关外人氏",
         "surname": "胡",
         "startroom": "/d/guanwai/xiaowu",
+        "help": "hu",
+        "guide": "可在小茅屋拜胡斐为师（bai hu fei），再往南找平四出关。\n",
     ]),
     "中原苗家": ([
         "born": "中原人氏",
         "surname": "苗",
         "startroom": "/d/zhongzhou/miaojia_houting",
+        "help": "miao",
+        "guide": "可在后厅拜苗人凤为师（bai miao renfeng），再往南到书房观图。\n",
     ]),
     "段氏皇族": ([
         "born": "大理人氏",
         "surname": "段",
         "startroom": "/d/dali/wangfugate",
+        "help": "duan",
+        "guide": "欲拜段正淳，先进王府（in），往东两步，再往北两步到花厅。\n",
     ]),
     "慕容世家": ([
         "born": "江南人氏",
         "surname": "慕容",
         "startroom": "/d/yanziwu/cuixia",
+        "help": "murong",
+        "guide": "欲拜慕容复，从翠霞堂往南两步、往东一步，再照此走一遍到水云轩。\n",
     ]),
 ]);
 
@@ -58,6 +68,7 @@ LONG NOR);
     set("no_fight", 1);
     set("item_desc", ([
         "paizi": "投胎乃人生大事，切记不可草率！\n\n选好先天属性(指令：washto)之后再投胎(指令：born <中文地名>)吧。\n"
+        "投生世家便随本家改姓，有些门派只收本家子弟，入门仍须另行拜师。\n\n"
     ]));
 
     set("objects", ([
@@ -81,7 +92,12 @@ LONG NOR);
         if (!mapp(born[position[i]]))
             continue;
 
-        desc += sprintf("%2d. " HIC "%s" NOR "\n", k++, position[i]);
+        desc += sprintf(
+            "%2d. " HIC "%s" NOR "（help %s）\n",
+            k++,
+            position[i],
+            born[position[i]]["help"]
+        );
     }
     set("item_desc/paizi", desc);
 
@@ -251,6 +267,11 @@ int do_born(string arg) {
     HELP_CMD->main(me, "topics");
 
     message_vision("$N揉揉眼睛，迷惘的望着这个陌生的世界。\n", me);
+    if (mapp(dest))
+        tell_object(me, HIY "【" + arg + "】" NOR + dest["guide"] +
+            "查阅 " HIC "help " + dest["help"] + NOR " 可知本家学艺门径和赴扬州的走法。新手首环须在经验未满一万时领取。\n");
+    tell_object(me, HIC "初入江湖，可到扬州客店找周不通领取新手引导（ask butong about quest）。\n"
+        "七环引路详见 help tutorial，江湖常识可查 help newbie。\n" NOR);
 
     return 1;
 }

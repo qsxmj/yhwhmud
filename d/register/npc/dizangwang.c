@@ -40,6 +40,8 @@ void greeting(object me) {
         return;
 
     if (undefinedp(me->query("born"))) {
+        tell_object(me, HIC "地藏王指点道：用 look 察看四周，score 查看身世，i 清点行囊。\n"
+            "若不熟悉江湖规矩，可查阅 help newbie。\n" NOR);
         command("say " + me->query("name") + NOR CYN "，你快快在无忧池中洗脱筋骨(" NOR +
             HIY "指令：washto" NOR + CYN ")，然后投胎去吧！" NOR);
     } else {
@@ -57,7 +59,6 @@ void greeting(object me) {
     }
 
     if (undefinedp(me->query("born")) && !objectp(present("heros book", me))) {
-        // todo 增加新手游戏基本操作教学
         tell_object(me, WHT "\n地藏王在你耳边悄声说道：本座瞧你人不"
             "错，这里有一本天书，相信你拿去后有用。\n" NOR);
         command("grin");

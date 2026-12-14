@@ -36,12 +36,13 @@ string getDetail() {
     string msg;
 
     msg = "根据周不通的指引，熟悉怎么在江湖上生存。\n";
-    msg += HIY "(提示：如果一个NPC名称前面有 ! 就代表有适合你的任务)\n\n" NOR;
+    msg += HIY "名字前有 ! 的人，正有差事托付给你。\n\n" NOR;
     msg += "天下风云出我辈，一入江湖岁月催。\n";
     msg += "拜师学艺不只需要潜能，对武功绝招的学习还需要门派贡献。\n";
-    msg += "请找你门派掌门领取师门任务并完成（帮助：help quest）。\n";
+    msg += "骑马回师门附近（help rideto），再查当地舆图（help here）寻找掌门。\n";
+    msg += "向掌门领取师门任务（quest <掌门ID>），详情见 help quest。\n";
     msg += HIG "任务要求：完成师门任务5次\n" NOR;
-    msg += HIY "(提示：玩家经验10万以内的任务为送信，超过10万的任务为杀人)\n" NOR;
+    msg += HIY "经验满一万、不足十万，且江湖阅历满二十，方可领送信的差事。\n" NOR;
 
     return msg;
 }
@@ -74,7 +75,7 @@ string *getAssignMessage() {
     string *msg = ({
         "$ME对$YOU说到：" HIG "拜师学习不只是需要消耗潜能，如果要学习绝招还需门派贡献。\n" NOR,
         "$ME对$YOU说到：" HIG "而门派贡献的获取需要完成师门任务。\n" NOR,
-        "$ME对$YOU说到：" HIG "找到你的掌门领取师门任务吧（指令：quest）\n" NOR,
+        "$ME对$YOU说道：" HIG "去找掌门领差事吧（quest <掌门ID>）。\n" NOR,
     });
     return msg;
 }
@@ -94,8 +95,15 @@ mapping getItem() {
 // 2. 殺了足夠數量的怪物之外
 // 有需要的話，還可以自訂完成任務條件
 // return 1;為滿足條件, return 0;為失敗
+void on_assign(object player) {
+    player->set("state/tutorial7_quest_base", player->query("quest_count"));
+}
+
 int postCondition(object player, object npc) {
-    return player->query("quest_count") >= 5;
+    int base;
+
+    base = player->query("state/tutorial7_quest_base");
+    return player->query("quest_count") >= base + 5;
 }
 
 // 完成任務的NPC (以檔名來識別，注意加上`.c`)
@@ -110,6 +118,8 @@ string *getRewardMessage() {
         CYN "$ME对$YOU说到：" HIG "师门任务是玩家成长的重要方式。\n" NOR,
         CYN "$ME对$YOU说到：" HIG "除了经验、潜能和门派贡献奖励，还有物品奖励。\n" NOR,
         CYN "$ME对$YOU说到：" HIG "物品奖励需要门派贡献换取，具体见帮助(help item)\n" NOR,
+        CYN "$ME对$YOU说到：" HIY "七环既毕，往后可继续拜师习武、到襄阳郭府打工，或每日去武庙祈福。\n" NOR,
+        CYN "$ME对$YOU说到：" HIY "若有疑难，可查 help newbie、help quest2，或向周不通请教（ask butong about 福利、新手礼包、武林外传）。\n" NOR,
     });
     return msg;
 }

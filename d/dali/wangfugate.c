@@ -12,6 +12,7 @@ LONG);
         __DIR__ "npc/weishi1": 2,
     ]));
     set("valid_startroom", 1);
+    set("no_fight", 1);
     set("no_sleep_room", 1);
     set("outdoors", "dali");
     set("exits", ([

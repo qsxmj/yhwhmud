@@ -42,6 +42,9 @@ int main(object me, string arg) {
     if (!victim->is_character())
         return notify_fail("你看清楚了，那不是活人！");
 
+    if (userp(victim) && !wizardp(me) && victim->is_newbie_protected(me))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好行窃。\n");
+
     if (victim->query_competitor())
         return notify_fail("人家正在比武，你捣什么乱？\n");
 

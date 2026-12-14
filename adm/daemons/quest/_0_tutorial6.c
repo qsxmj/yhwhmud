@@ -36,10 +36,10 @@ string getDetail() {
     string msg;
 
     msg = "根据周不通的指引，熟悉怎么在江湖上生存。\n";
-    msg += HIY "(提示：如果一个NPC名称前面有 ! 就代表有适合你的任务)\n\n" NOR;
-    msg += "在武庙二楼祈祷(指令：pray)可以获得祝福。\n";
-    msg += "祈福除了经验和潜能奖励，还有死亡保护(指令：hp -m 可查看保护状态)\n";
-    msg += "祈福不是一次性的，而是每天可祈祷一次，周末奖励双倍，节日四倍。\n";
+    msg += HIY "名字前有 ! 的人，正有差事托付给你。\n\n" NOR;
+    msg += "从扬州客店往西、北、西进武庙，上楼便可祈福（pray）。\n";
+    msg += "祈福可得潜能、积分和死亡保护（hp -m 可查看保护次数）。\n";
+    msg += "每天可祈福一次，周末与节日各自加倍，绑定手机号再翻倍。\n";
     msg += HIG "任务要求：祈福1次\n" NOR;
 
     return msg;
@@ -93,8 +93,12 @@ mapping getItem() {
 // 2. 殺了足夠數量的怪物之外
 // 有需要的話，還可以自訂完成任務條件
 // return 1;為滿足條件, return 0;為失敗
+void on_assign(object player) {
+    player->set("state/tutorial6_pray_base", player->query("state/pray"));
+}
+
 int postCondition(object player, object npc) {
-    return mapp(player->query("festival"));
+    return player->query("state/pray") > player->query("state/tutorial6_pray_base");
 }
 
 // 完成任務的NPC (以檔名來識別，注意加上`.c`)

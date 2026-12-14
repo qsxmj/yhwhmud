@@ -615,6 +615,9 @@ int league_kill(object me, string arg) {
     if (!obj->is_character() || obj->is_corpse())
         return notify_fail("看清楚了，那不是活人！\n");
 
+    if (userp(obj) && !wizardp(me) && obj->is_newbie_protected(me))
+        return notify_fail("对方初入江湖，尚在庇护之中，你不好下此重手。\n");
+
     l = all_inventory(env);
 
     foreach (lob in l) {

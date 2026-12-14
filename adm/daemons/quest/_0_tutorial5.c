@@ -36,12 +36,13 @@ string getDetail() {
     string msg;
 
     msg = "根据周不通的指引，熟悉怎么在江湖上生存。\n";
-    msg += HIY "(提示：如果一个NPC名称前面有 ! 就代表有适合你的任务)\n\n" NOR;
+    msg += HIY "名字前有 ! 的人，正有差事托付给你。\n\n" NOR;
     msg += "天下风云出我辈，一入江湖岁月催。\n";
     msg += "现在的你已经积累了一定的经验和潜能，也掌握了一些基础的武学。\n";
     msg += "但要笑傲江湖，这点实力是远远不够的，你需要加入门派拜师学艺。\n";
     msg += HIG "任务要求：选择一个门派加入（帮助：help menpai）。\n" NOR;
-    msg += HIY "(提示：骑马可以快速到达各大门派(指令：rideto))\n" NOR;
+    msg += HIY "若已进郭府，须在府内锻炼到四万经验，回大门找武敦儒离府后才能出门拜师。\n" NOR;
+    msg += "从扬州客店往西、北、东、东到马厩，骑马可往各派山门（help rideto）。\n";
     msg += HIY "(提示：到达门派后可以拜师(指令：bai｜帮助：help bai))\n" NOR;
 
     return msg;
@@ -73,10 +74,8 @@ string getAssigner() {
 string *getAssignMessage() {
     // $ME為NPC, $YOU為player
     string *msg = ({
-        "$ME对$YOU说到：" HIG "看来你在郭府收获不少呀。\n" NOR,
-        "$ME对$YOU说到：" HIG "现在的你已经积累了一定的经验和潜能，也掌握了一些基础的武学。\n" NOR,
-        "$ME对$YOU说到：" HIG "但这点实力是远远不够的，你需要加入门派拜师学艺。\n" NOR,
-        "$ME对$YOU说到：" HIG "选择一个你心仪的门派加入吧（帮助：help menpai）。\n" NOR,
+        "$ME对$YOU说道：" HIG "想学一身好武艺，就挑个心仪的门派拜师吧（help menpai）。\n" NOR,
+        "$ME对$YOU叮嘱道：" HIY "若已进郭府，须在府内锻炼到四万经验，回大门找武敦儒离府后才能出门拜师。\n" NOR,
     });
     return msg;
 }
