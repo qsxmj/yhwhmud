@@ -10,6 +10,7 @@ int main(object me, string arg) {
     mapping my;
     string sp;
     int craze;
+    int food_max, water_max;
 
     seteuid(getuid(me));
 
@@ -195,15 +196,21 @@ int main(object me, string arg) {
         status_color(my["neili"], my["max_neili"]), my["neili"],
         my["max_neili"], my["jiali"]);
 
-    sp += sprintf(HIW "【 食 物 】 %s%5d/ %5d      " HIW "     【 潜 能 】  %s%d\n",
-        status_color(my["food"], ob->max_food_capacity()),
-        my["food"], ob->max_food_capacity(),
-        (int)ob->query("potential") >= (int)ob->query_potential_limit() ? HIM : HIY,
-        (int)ob->query("potential") - (int)ob->query("learned_points"));
+    food_max = ob->max_food_capacity();
+    water_max = ob->max_water_capacity();
+    {
+        int potential = (int)ob->query("potential");
+
+        sp += sprintf(HIW "【 食 物 】 %s%5d/ %5d      " HIW "     【 潜 能 】  %s%d\n",
+            status_color(my["food"], food_max),
+            my["food"], food_max,
+            potential >= (int)ob->query_potential_limit() ? HIM : HIY,
+            potential - (int)ob->query("learned_points"));
+    }
 
     sp += sprintf(HIW "【 饮 水 】 %s%5d/ %5d      " HIW "     【 体 会 】  %s%d\n",
-        status_color(my["water"], ob->max_water_capacity()),
-        my["water"], ob->max_water_capacity(),
+        status_color(my["water"], water_max),
+        my["water"], water_max,
         my["experience"] >= ob->query_experience_limit() ? HIM : HIY,
         my["experience"] - my["learned_experience"]);
 

@@ -60,6 +60,9 @@ string find_skill(string value)
 // 返回：对应的英文字符串，未找到返回0
 ```
 
+预加载恢复词典时建立反向索引，新增、改名、删除译文后重建。多个英文键对应同一中文名时，
+沿用当前 `keys(dict)` 顺序中的首项。索引只驻留内存，存档仍只保存正向词典。
+
 ### 日期格式化
 ```lpc
 // 完整中文日期
@@ -150,7 +153,7 @@ void remove_translate(string key)
 ```lpc
 // 获取完整字典
 mapping data()
-// 返回：完整的翻译字典映射
+// 返回：翻译字典的独立副本。写入请使用 add_translate 或 remove_translate。
 
 // 导出翻译
 void dump_translate(int type)

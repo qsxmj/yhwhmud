@@ -264,8 +264,7 @@ public string *query_all_map_zone() {
     return keys(map_short);
 }
 
-// 获得某个户外地点的地图
-public string query_maps(string outdoors) {
+private string read_map_text(string outdoors) {
     mixed maps;
     string file;
     string map_result;
@@ -278,7 +277,6 @@ public string query_maps(string outdoors) {
         map_result = read_file(file);
         if (!stringp(map_result))
             map_result = "无法读取地图" + file + "。\n";
-        map_result = color_filter(map_result);
         return map_result;
     }
 
@@ -290,171 +288,216 @@ public string query_maps(string outdoors) {
             else
                 map_result += "无法读取地图" + file + "。\n";
         }
-        map_result = color_filter(map_result);
         return map_result;
     }
 
     error("未知错误。\n");
 }
 
-// 获得地图中某一行的第x开始的n个字符，其中地图行中@打头的字
-// 符及后续字符一概认为不占地方。比如"@B123@E"，则第二个字符
-// 是'2'，而不是B。如果n为-1，则返回一直到末尾的所有字符
-//
-// 这样存在问题，有必要引入一个变量， 标识是否取回颜色，不过
-// 由于出错的几率相当小，所以姑且不计。
-string get_map_line(string line, int x, int n) {
-    string rs;
-
-    rs = "";
-    if (n == 0)
-        return rs;
-
-    // 找到相应的位置
-    while (x) {
-        if (strlen(line) == 0)
-            // 字符串长度不够
-            return rs;
-
-        if (line[0] == '@') {
-            if (strlen(line) >= 2)
-                // 去掉@和后续的字符
-                line = line[2..<1];
-            else
-                // 长度不够？返回空字符串
-                return rs;
-        } else {
-            // 字符串去掉第一个字符，相当于向右移动
-            x--;
-            line = line[1..<1];
-        }
-    }
-
-    // 截取n个字符
-    // 为什么这里用do-while，而不直接用while？这是有原因
-    // 的。
-    rs = "";
-    for (;;) {
-        if (strlen(line) == 0)
-            // 已经无字符可取
-            return rs;
-
-        if (line[0] == '@') {
-            if (strlen(line) >= 2) {
-                rs += line[0..1];
-                line = line[2..<1];
-            } else {
-                rs += line;
-                return rs;
-            }
-        } else {
-            if (n == 0)
-                break;  // 结束截取
-                n--;
-            rs += line[0..0];
-            line = line[1..<1];
-            continue;
-        }
-    }
-    return rs;
+// 地图列按字形计数。@R、@N 等标记附在列与列之间，不占列宽。
+class MapRow {
+    string *letters;
+    mapping marks;
 }
 
-// 为地点标记颜色：名字必须为中文
-// 标记的时候一行行扫描，扫描的同时打标记，将标记设置为@B和
-// @E，如果扫描成功就把@B和@E替换成为@R和@N，否则就去掉这些
-// 临时标记。
-// 最后将将所有的标记替换成颜色：@R->WHT @N->NOR
-public string mark_map(string map, string name) {
+class MapLayout {
+    string colored;
     string *lines;
-    string temp;
-    string rs;
+    class MapRow * rows;
+    mapping locations;
+}
+
+class MapLocation {
+    string *word;
+    mixed *starts;
+}
+
+#define MAX_LAYOUTS 8
+#define MAX_LOCATIONS 128
+private mapping layouts = ([]);
+private string *layout_order = ({});
+
+private class MapRow parse_row(string line) {
+    string *letters;
+    string code;
+    mapping marks;
+    int i, count;
+
+    letters = explode(line, "");
+    marks = ([]);
+    if (strsrch(line, "@") >= 0) {
+        for (i = 0; i < sizeof(letters); i++) {
+            if (letters[i] != "@") {
+                letters[count++] = letters[i];
+                continue;
+            }
+            code = "@";
+            if (i + 1 < sizeof(letters)) code += letters[++i];
+            marks[count] = (marks[count] || "") + code;
+        }
+        letters = letters[0..count - 1];
+    }
+    return new(class MapRow, letters: letters, marks: marks);
+}
+
+private string render_row(class MapRow row, int x, int n) {
+    string *parts;
+    string code;
+    int end, pos;
+
+    end = sizeof(row->letters);
+    if (n == 0 || x < 0 || x > end) return "";
+    if (n > 0 && n < end - x) end = x + n;
+    parts = row->letters[x..end - 1];
+    foreach (pos, code in row->marks)
+        if (pos >= x && pos < end) parts[pos - x] = code + parts[pos - x];
+    return implode(parts, "") + (row->marks[end] || "");
+}
+
+// 从可见列 x 取 n 个字符，包含两端的标记。n 为 -1 时取至行尾。
+string get_map_line(string line, int x, int n) {
+    return render_row(parse_row(line), x, n);
+}
+
+// 以读到的全文为键，地图编辑后立即生效。带有标记的输入不进入共享缓存。
+private class MapLayout map_layout(string map, int from_file) {
+    class MapLayout layout;
+    string key;
+    string *lines;
+    class MapRow * rows;
     int i;
-    int x, y, xd;  // 比较的地图位置
-    int n;
 
-    // 去除地图的颜色：这样可以准确的判断绝对的坐标
-    map = filter_color(map);
+    // 只有文件中的颜色占位符需要展开，mark_map 收到的是显示文本。
+    key = (from_file ? "file:" : "text:") + map;
+    layout = layouts[key];
+    if (layout) return layout;
+    if (from_file) map = color_filter(map);
+    lines = explode(filter_color(map), "\n");
+    rows = allocate(sizeof(lines));
+    for (i = 0; i < sizeof(lines); i++) rows[i] = parse_row(lines[i]);
+    layout = new(class MapLayout, colored: map, lines: lines, rows: rows, locations: ([]));
+    if (strsrch(map, "@") < 0 && strlen(map) <= 8192) {
+        if (sizeof(layout_order) == MAX_LAYOUTS) {
+            map_delete(layouts, layout_order[0]);
+            layout_order = layout_order[1..];
+        }
+        layouts[key] = layout;
+        layout_order += ({ key });
+    }
+    return layout;
+}
 
-    // 将地图分成行
-    lines = explode(map, "\n");
-    for (i = 0; i < sizeof(lines); i++) {
-        if (strsrch(lines[i], name[0..0]) == -1)
-            // 本行不存在名称的第一个汉字，继续，继续下一行
-            continue;
+// 只有横排整名或能在下一行同列续写的前缀才可能命中。
+// 先前的标记也可能使横排改为换行，所以要保留所有可换行的起点。
+private class MapLocation locate_name(class MapLayout layout, string name) {
+    class MapLocation location;
+    mixed *starts;
+    string *letters, *below, *word;
+    int i, x, y;
 
+    location = layout->locations[name];
+    if (location) return location;
+    word = explode(name, "");
+    starts = ({});
+    for (y = 0; y < sizeof(layout->rows); y++) {
+        letters = layout->rows[y]->letters;
+        below = y + 1 < sizeof(layout->rows) ? layout->rows[y + 1]->letters : ({});
         x = 0;
-        temp = replace_string(lines[i], "@R", "");
-        temp = replace_string(temp, "@N", "");
-        while (x < strlen(temp) - 1) {
-            xd = strsrch(temp[x..<1], name[0..0]);
-            if (xd == -1)
-                // 本行后续没有名称的第一个汉字，继续下一行
-                break;
-
-            // 该行匹配上了第一个汉字：比较后续的汉字，
-            // 首先横向比较，因此不断移动xd，如果横向扫
-            // 描不到，就往纵向比较，变化y。
-            x += xd;
-            y = i;
-            xd = 1;
-            rs = get_map_line(lines[y], 0, x);
-            rs += "@B";
-            rs += get_map_line(lines[y], x, 1);
-            for (n = 1; n < strlen(name); n++, xd++) {
-                // 首先横向比较
-                if (x + xd + 1 <= strlen(lines[y]) &&
-                    get_map_line(lines[y], x + xd, 1) == name[n..n]) {
-                    // 横向比较到了，继续横向比较
-                    rs += name[n..n];
-                    continue;
+        while (x < sizeof(letters) - 1) {
+            x = member_array(word[0], letters, x);
+            if (x < 0) break;
+            for (i = 1; i < sizeof(word); i++) {
+                if (x < sizeof(below) && below[x] == word[i]) {
+                    starts += ({ ({ y, x, 0 }) });
+                    break;
                 }
-
-                // 横向比较失败了，横向还原对齐，纵向比较
-                rs += "@E" + get_map_line(lines[y], x + xd, -1);
-                xd = 0;
-                y++;
-                if (y < sizeof(lines) &&
-                    x + 1 <= strlen(lines[y]) &&
-                    get_map_line(lines[y], x, 1) == name[n..n]) {
-                    // 纵向比较到了，继续横向比较
-                    lines[y - 1] = rs;
-                    rs = get_map_line(lines[y], 0, x);
-                    rs += "@B";
-                    rs += name[n..n];
-                    continue;
-                }
-
-                // 比较失败，不在(x, i)这个位置
-                y--;
-                while (y >= i) {
-                    // 恢复原先的地图，去掉标记
-                    lines[y] = replace_string(lines[y], "@B", "");
-                    lines[y] = replace_string(lines[y], "@E", "");
-                    y--;
-                }
-                break;
+                if (x + i >= sizeof(letters) || letters[x + i] != word[i]) break;
             }
-
-            if (n >= strlen(name)) {
-                // 匹配成功
-                rs += "@E" + get_map_line(lines[y], x + xd, -1);
-                lines[y] = rs;
-                while (y >= i) {
-                    // 将标记设置为正常标记
-                    lines[y] = replace_string(lines[y], "@B", "@R");
-                    lines[y] = replace_string(lines[y], "@E", "@N");
-                    y--;
-                }
-            }
-
-            // 移动x，继续匹配
+            // 第三项为完整横排的结束列，0 表示仍需检查跨行路径。
+            if (i == sizeof(word)) starts += ({ ({ y, x, x + i }) });
             x++;
         }
-        // 扫描完毕一行，继续扫描下一行
     }
-    // 处理完毕
+    location = new(class MapLocation, word: word, starts: starts);
+    if (sizeof(layout->locations) < MAX_LOCATIONS && sizeof(word) <= 32 && sizeof(starts) <= 128)
+        layout->locations[name] = location;
+    return location;
+}
 
+private int matches_cell(class MapRow row, int x, string letter) {
+    return x < sizeof(row->letters) && row->letters[x] == letter && !row->marks[x] && !row->marks[x + 1];
+}
+
+// 先横向匹配，换行只能回到起点列。整名匹配后再写标记。
+private void mark_at(class MapRow * rows, int *pos, string *name, string begin, string stop) {
+    int i, first, width, end, x, y;
+    int *widths;
+    mapping marks;
+    string left, right;
+
+    y = pos[0];
+    x = pos[1];
+    if (pos[2] && !sizeof(rows[y]->marks)) {
+        rows[y] = new(class MapRow, letters: rows[y]->letters, marks: ([ x: begin, pos[2]: stop ]));
+        return;
+    }
+    first = y;
+    width = 1;
+    widths = ({});
+    for (i = 1; i < sizeof(name); i++) {
+        if (matches_cell(rows[y], x + width, name[i])) {
+            width++;
+        } else {
+            if (++y == sizeof(rows) || !matches_cell(rows[y], x, name[i])) return;
+            widths += ({ width });
+            width = 1;
+        }
+    }
+    widths += ({ width });
+    foreach (width in widths) {
+        // 首次写入时分离这一行，底图和其他玩家共享的只有字形。
+        if (!sizeof(rows[first]->marks))
+            rows[first] = new(class MapRow, letters: rows[first]->letters, marks: ([]));
+        marks = rows[first++]->marks;
+        end = x + width;
+        // 原有切片在左右两段均保留边界标记，行首的空前缀除外。
+        left = marks[x] || "";
+        right = marks[end] || "";
+        marks[x] = (x ? left : "") + begin + left;
+        marks[end] = right + stop + right;
+    }
+}
+
+private string mark_locations(class MapLayout layout, mixed *names, string begin, string stop) {
+    string *lines;
+    class MapRow * rows;
+    class MapLocation location;
+    mixed name;
+    int *pos;
+    int y;
+
+    if (!arrayp(names)) return layout->colored;
+    foreach (name in names) {
+        if (!stringp(name)) continue;
+        if (!rows) rows = layout->rows[0..];
+        if (name == "") continue;
+        location = locate_name(layout, name);
+        foreach (pos in location->starts) mark_at(rows, pos, location->word, begin, stop);
+    }
+    if (!rows) return layout->colored;
+    lines = layout->lines[0..];
+    for (y = 0; y < sizeof(rows); y++)
+        if (sizeof(rows[y]->marks)) lines[y] = render_row(rows[y], 0, -1);
     return implode(lines, "\n") + "\n";
+}
+
+public string mark_map(string map, string name) {
+    return mark_locations(map_layout(map, 0), ({ name }), "@R", "@N");
+}
+
+// 不传地点时保留原图颜色，传入时按玩家绘制顺序标记。
+public varargs string query_maps(string outdoors, mixed *names) {
+    return mark_locations(map_layout(read_map_text(outdoors), 1), names, WHT, NOR);
 }
 
 // 获得所在某个地点的地图并标记当前所在的位置
@@ -475,12 +518,7 @@ public string marked_map(object env) {
         return "未有详细地图。\n";
 
     if (stringp(maps)) {
-        file = HELP_DIR + maps;
-        map_result = read_file(file);
-        if (!stringp(map_result))
-            map_result = "无法读取地图" + file + "。\n";
-        map_result = color_filter(map_result);
-        map_result = mark_map(map_result, env->short());
+        return mark_locations(map_layout(read_map_text(outdoors), 1), ({ env->short() }), HIC, NOR);
     } else if (arrayp(maps)) {
         map_result = "";
         result_ok = 0;
@@ -493,8 +531,7 @@ public string marked_map(object env) {
                 break;
             }
 
-            map_result = color_filter(map_result);
-            map_result = mark_map(map_result, env->short());
+            map_result = mark_locations(map_layout(map_result, 1), ({ env->short() }), "@R", "@N");
             if (strsrch(map_result, "@R") != -1) {
                 result_ok = 1;
                 break;

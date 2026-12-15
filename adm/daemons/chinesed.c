@@ -21,9 +21,32 @@ nosave string *sym_tian = ({ "甲", "乙", "丙", "丁", "戊", "己", "庚", "�
 nosave string *sym_di = ({ "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥" });
 
 mapping dict = ([]);
+nosave private mapping reverse_dict;
 
 void add_translate(string key, string chn);
 void remove_translate(string key);
+
+private void index_translations() {
+    string key, name;
+    mapping index;
+
+    // 同名译文仍按当前 keys(dict) 顺序取第一项。
+    index = allocate_mapping(sizeof(dict));
+    foreach (key in keys(dict)) {
+        name = dict[key];
+        if (undefinedp(index[name])) index[name] = key;
+    }
+    reverse_dict = index;
+}
+
+int restore() {
+    int restored;
+
+    reverse_dict = 0;
+    restored = ::restore();
+    index_translations();
+    return restored;
+}
 
 void create() {
     seteuid(getuid());
@@ -101,23 +124,18 @@ string chinese(string str) {
 }
 
 string find_skill(string value) {
-    string *english, key;
-
-    english = keys(dict);
-    foreach (key in english) {
-        if (dict[key] == value)
-            return key;
-    }
-    return 0;
+    return reverse_dict[value] || 0;
 }
 
 void remove_translate(string key) {
     map_delete(dict, key);
+    index_translations();
     save();
 }
 
 void add_translate(string key, string chn) {
     dict[key] = chn;
+    index_translations();
     save();
 }
 
@@ -141,7 +159,7 @@ void dump() {
 }
 
 mapping data() {
-    return dict;
+    return copy(dict);
 }
 
 string chinese_date(int date, int year) {

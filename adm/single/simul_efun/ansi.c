@@ -4,6 +4,8 @@
 
 // filter color
 string filter_color(string arg) {
+    // 不含转义的文本无需支付整轮替换开销。
+    if (strsrch(arg, ESC) < 0) return arg;
     arg = replace_string(arg, BLK, "");
     arg = replace_string(arg, RED, "");
     arg = replace_string(arg, GRN, "");
@@ -95,6 +97,9 @@ string append_color(string arg, string default_color) {
 string color_filter(string content) {
     if (!content)
         return "";
+
+    // 不含 $ 的文本不会有任何颜色占位符需要展开。
+    if (strsrch(content, "$") < 0) return content;
 
     // Foreground color
     content = replace_string(content, "$BLK$", BLK);

@@ -146,7 +146,10 @@ for (const file of files) {
 }
 for (const dir of ['tests', 'data', 'log']) mkdirSync(join(sandbox, dir), { recursive: true });
 put('data/e2c_dict.o', source('data/e2c_dict.o')); // Only the public display dictionary.
-if (teaching) put('adm/etc/nature/day_phase', source('adm/etc/nature/day_phase'));
+// Loading natured at game midnight selects one of the seasonal tables.
+if (teaching) {
+    for (const file of git(root, ['ls-files', '-z', 'adm/etc/nature/'])) put(file, source(file));
+}
 const searchDestination = !group && !before || ['state_cost', 'closeout'].includes(before || group);
 if (searchDestination)
     put('d/foshan/street3.c', 'inherit ROOM; void create() { set("short", "寻人验场"); }\n');

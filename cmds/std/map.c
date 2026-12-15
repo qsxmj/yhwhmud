@@ -223,15 +223,7 @@ int map_view(object me, string arg) {
 
     // 查找这方面的地图
     if (arrayp(shorts = mapped[arg])) {
-        result = MAP_D->query_maps(arg);
-        foreach (key in shorts) {
-            reset_eval_cost();
-            if (!stringp(key))
-                continue;
-            result = MAP_D->mark_map(result, key);
-        }
-        result = replace_string(result, "@R", WHT);
-        result = replace_string(result, "@N", NOR);
+        result = MAP_D->query_maps(arg, shorts);
         me->start_more(MAP_D->query_map_short(arg) + "的地图信息：\n" + result);
 
         if (!wizardp(me))

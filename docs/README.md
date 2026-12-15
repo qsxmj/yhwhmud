@@ -10,6 +10,7 @@
 | [`help/`](../help/) | 所有面向游戏用户的文档，包括玩法说明、命令用法与操作帮助。 |
 | [`fluffos/docs/`](../fluffos/docs/)、[`fluffos/src/`](../fluffos/src/) | 当前 efun/apply 的必查依据；须对应所用驱动版本，有疑义时以实现为准。 |
 | [`doc/`](../doc/README.md) | 历史 LPC、efun/apply 文档归档，仅供历史查阅，不作为当前开发依据。 |
+| [`docs/legacy/`](legacy/README.md) | 旧版炎黄/武林群侠玩家资料（2010 年资料包 HTML 与旧论坛攻略），仅供历史参考，数值多与当前版本不符。 |
 
 本目录不承担完整驱动手册的维护职责。[LPC 语言指南](LPC_Language_FluffOS.md)是项目参考，使用时注意核对基线与功能支持版本；其中的 efun 摘要不能替代驱动文档或源码。
 
@@ -56,6 +57,7 @@ docs/
 │   ├── DB.md                # 数据库操作技术
 │   ├── MUD_PROTOCOLS_GUIDE.md # MUD协议规范
 │   ├── socket.md            # Socket通信技术
+│   ├── performance-baseline.md # 热路径性能基线与基准工具
 │   └── README.md            # 技术文档说明
 │
 └── design/                   # 第四类：游戏功能设计文档

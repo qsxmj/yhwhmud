@@ -1,0 +1,504 @@
+// Isolated performance probe: runs the real daemons and library headers in a
+// disposable MUDLIB. No live accounts, saves or outbound services.
+#include <ansi.h>
+#include <command.h>
+
+#define BENCH_ROUNDS 200
+#define BENCH_COMMAND_ROUNDS 400
+#define BENCH_OBJECT_ROUNDS 200
+#define BENCH_RELOAD_ROUNDS 32
+
+private mapping results = ([]);
+
+private varargs void emit(string name, string unit, int rounds, int elapsed) {
+    mixed row;
+
+    row = ([
+        "name": name,
+        "unit": unit,
+        "rounds": rounds,
+        "total_ns": elapsed,
+        "avg_ns": rounds > 0 ? elapsed / rounds : 0,
+    ]);
+    results[name] = row;
+    debug_message(sprintf("BENCH %s | %d %s | total %.3f ms | avg %.1f ns",
+        name, rounds, unit, elapsed / 1000000.0, rounds > 0 ? (elapsed * 1.0 / rounds) : 0.0));
+}
+
+private void bench_command_lookup() {
+    string *verbs = ({ "look", "score", "hp", "say", "go", "kill" });
+    string file;
+    int start, elapsed, i;
+
+    COMMAND_D->rehash("/cmds/usr/");
+    COMMAND_D->rehash("/cmds/std/");
+    COMMAND_D->rehash("/cmds/skill/");
+    COMMAND_D->rehash("/mudcore/cmds/player/");
+    // Warm the command cache once before timing steady-state lookups.
+    file = COMMAND_D->find_command("look", PLR_PATH);
+    if (!stringp(file)) error("look command not found\n");
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_COMMAND_ROUNDS; i++) {
+        file = COMMAND_D->find_command(verbs[i % sizeof(verbs)], PLR_PATH);
+        if (!stringp(file)) error("missing command in lookup\n");
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("command.lookup_repeated", "calls", BENCH_COMMAND_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < 16; i++) {
+        COMMAND_D->rehash("/cmds/usr/");
+        COMMAND_D->rehash("/cmds/std/");
+        COMMAND_D->rehash("/cmds/skill/");
+        COMMAND_D->rehash("/mudcore/cmds/player/");
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("command.rehash_4dirs", "rounds", 16, elapsed);
+}
+
+private void bench_emote() {
+    mapping def;
+    object me;
+    int start, elapsed, i;
+    mixed err;
+
+    me = new("/tests/bench_actor");
+    // Warm the emote definition once; repeated lookups should hit the cache.
+    def = EMOTE_D->query_emote("smile");
+    if (!mapp(def)) error("missing smile emote\n");
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        def = EMOTE_D->query_emote("smile");
+        if (!mapp(def)) error("missing smile emote\n");
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("emote.query_emote", "calls", BENCH_ROUNDS, elapsed);
+
+    err = catch(EMOTE_D->do_emote(me, "smile", 0));
+    if (err) error("do_emote warm failed: " + err);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(EMOTE_D->do_emote(me, "smile", 0));
+        if (err) error("do_emote failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("emote.do_emote", "calls", BENCH_ROUNDS, elapsed);
+    destruct(me);
+}
+
+private void bench_channel() {
+    object me, *obs;
+    int start, elapsed, i;
+    mixed err;
+
+    me = new("/tests/bench_actor");
+    me->set("registered", 1);
+    me->set("age", 30);
+    me->set("channels", ({ "chat", "rumor", "party", "family" }));
+    // Warm the chat path (NPC listener object, log state) once.
+    err = catch(CHANNEL_D->do_channel(me, "chat", "warm message"));
+    if (err) error("do_channel chat warm failed: " + err);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(CHANNEL_D->do_channel(me, "chat", "bench message " + i));
+        if (err) error("do_channel chat failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("channel.do_channel_chat", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(CHANNEL_D->do_channel(me, "party", "bench party " + i));
+        if (err) error("do_channel party failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("channel.do_channel_party", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(CHANNEL_D->do_channel(me, "rumor", "bench rumor " + i));
+        if (err) error("do_channel rumor failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("channel.do_channel_rumor", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(CHANNEL_D->channel_log("msg", "chat", me));
+        if (err) error("channel_log failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("channel.channel_log", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) obs = all_interactive();
+    elapsed = perf_counter_ns() - start;
+    emit("channel.all_interactive", "calls", BENCH_ROUNDS, elapsed);
+    destruct(me);
+}
+
+private void bench_chinese() {
+    int start, elapsed, i;
+    string s;
+
+    s = CHINESE_D->chinese_number(1);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) s = CHINESE_D->chinese_number(i);
+    elapsed = perf_counter_ns() - start;
+    emit("chinese.number_small", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++)
+        s = CHINESE_D->chinese_number(987654321 - i * 12345);
+    elapsed = perf_counter_ns() - start;
+    emit("chinese.number_large", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) s = CHINESE_D->chinese("force");
+    elapsed = perf_counter_ns() - start;
+    emit("chinese.dict_lookup", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) s = CHINESE_D->find_skill("内功");
+    elapsed = perf_counter_ns() - start;
+    emit("chinese.reverse_lookup", "calls", BENCH_ROUNDS, elapsed);
+}
+
+private void bench_time() {
+    mixed *lt;
+    int start, elapsed, i;
+
+    lt = TIME_D->query_game_time();
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) lt = TIME_D->query_game_time();
+    elapsed = perf_counter_ns() - start;
+    emit("time.query_game_time", "calls", BENCH_ROUNDS, elapsed);
+
+    // The first call pays one-time setup in the daemons; warm it once.
+    lt = NATURE_D->query_localtime();
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) lt = NATURE_D->query_localtime();
+    elapsed = perf_counter_ns() - start;
+    emit("nature.query_localtime", "calls", BENCH_ROUNDS, elapsed);
+
+    lt = NATURE_D->query_localtime(1700000000);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        lt = NATURE_D->query_localtime(1700000000 + i * 137);
+        if (!lt) error("query_localtime(t) returned empty\n");
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("nature.query_localtime_at", "calls", BENCH_ROUNDS, elapsed);
+
+    lt = NATURE_D->query_minute();
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        if (!intp(NATURE_D->query_minute())) error("bad minute\n");
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("nature.query_minute", "calls", BENCH_ROUNDS, elapsed);
+}
+
+private void bench_event() {
+    mixed *lt;
+    int start, elapsed, i;
+
+    lt = TIME_D->query_game_time();
+    EVENT_D->at_after(lt[0], lt[1] + 1, 1, 0, -1);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++)
+        EVENT_D->at_after(lt[0], lt[1] + 1, 1, 0, i);
+    elapsed = perf_counter_ns() - start;
+    emit("event.at_after", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++)
+        if (!mapp(EVENT_D->query_event_list())) error("event list missing\n");
+    elapsed = perf_counter_ns() - start;
+    emit("event.query_event_list", "calls", BENCH_ROUNDS, elapsed);
+}
+
+private void bench_commands() {
+    object me, room, cmd_ob, look_ob;
+    int start, elapsed, i;
+    mixed err;
+    string file;
+
+    room = new("/inherit/room/room");
+    room->set("short", "基准测试房间");
+    room->set("long", "这是一间用于隔离基准测试的空房间。\n");
+    room->set("exits", ([ "north": "/d/city/beidajie1" ]));
+    me = new("/tests/bench_actor");
+    me->move(room);
+
+    // A generic item in the room so look sees a real inventory listing.
+    cmd_ob = new("/inherit/item/item");
+    cmd_ob->set("unit", "件");
+    cmd_ob->move(room);
+
+    look_ob = load_object(COMMAND_D->find_command("look", PLR_PATH));
+
+    err = catch(look_ob->main(me, 0));
+    if (err) error("look main warm failed: " + err);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(look_ob->main(me, 0));
+        if (err) error("look main failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("command.look_main", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(look_ob->main(me, "bench"));
+        if (err) error("look arg failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("command.look_arg", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(look_ob->look_room(me, room, 0));
+        if (err) error("look_room failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("look.look_room", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(look_ob->look_all_inventory_of_room(me, room, 1));
+        if (err) error("look inventory failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("look.inventory", "calls", BENCH_ROUNDS, elapsed);
+
+    // A real quest assigner NPC must keep its quest marker in the listing.
+    {
+        object smith;
+        smith = new("/d/city/npc/smith");
+        smith->move(room);
+        me->set("id", "bench");
+        me->set("combat_exp", 1000);
+        if (!QUEST_D->hasQuest(me, smith)) error("smith quest marker expected\n");
+        err = catch(look_ob->look_room(me, room, 0));
+        if (err) error("look_room with assigner failed: " + err);
+        start = perf_counter_ns();
+        for (i = 0; i < BENCH_ROUNDS; i++) {
+            err = catch(look_ob->look_room(me, room, 0));
+            if (err) error("look_room assigner failed: " + err);
+        }
+        elapsed = perf_counter_ns() - start;
+        emit("look.look_room_assigner", "calls", BENCH_ROUNDS, elapsed);
+    }
+
+    file = COMMAND_D->find_command("score", PLR_PATH);
+    if (stringp(file)) {
+        cmd_ob = load_object(file);
+        err = catch(cmd_ob->main(me, 0));
+        start = perf_counter_ns();
+        for (i = 0; i < BENCH_ROUNDS; i++) {
+            err = catch(cmd_ob->main(me, 0));
+            if (err) error("score failed: " + err);
+        }
+        elapsed = perf_counter_ns() - start;
+        emit("command.score_main", "calls", BENCH_ROUNDS, elapsed);
+    }
+
+    file = COMMAND_D->find_command("hp", PLR_PATH);
+    if (stringp(file)) {
+        cmd_ob = load_object(file);
+        err = catch(cmd_ob->main(me, 0));
+        start = perf_counter_ns();
+        for (i = 0; i < BENCH_ROUNDS; i++) {
+            err = catch(cmd_ob->main(me, 0));
+            if (err) error("hp failed: " + err);
+        }
+        elapsed = perf_counter_ns() - start;
+        emit("command.hp_main", "calls", BENCH_ROUNDS, elapsed);
+    }
+
+    destruct(me);
+    destruct(room);
+}
+
+private void bench_hp_parts() {
+    object me;
+    int start, elapsed, i, n;
+
+    me = new("/tests/bench_actor");
+    me->set("potential", 100);
+    me->set("experience", 100);
+    me->query_potential_limit();
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) n = me->query_potential_limit();
+    elapsed = perf_counter_ns() - start;
+    emit("hp.query_potential_limit", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) n = me->query_experience_limit();
+    elapsed = perf_counter_ns() - start;
+    emit("hp.query_experience_limit", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) n = me->max_food_capacity();
+    elapsed = perf_counter_ns() - start;
+    emit("hp.max_food_capacity", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) n = me->query("skybook/item/xuanhuang");
+    elapsed = perf_counter_ns() - start;
+    emit("hp.single_deep_query", "calls", BENCH_ROUNDS, elapsed);
+
+    destruct(me);
+}
+
+private void bench_dbase() {
+    int start, elapsed, i;
+    mapping d;
+
+    DBASE_D->set_object_data("/tests/bench_actor", ([ "counter": 0 ]));
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        DBASE_D->set_object_data("/tests/bench_actor", ([ "counter": i ]));
+        d = DBASE_D->query_object_data("/tests/bench_actor");
+        if (!mapp(d)) error("dbase roundtrip failed\n");
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("dbase.set_get_roundtrip", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) d = DBASE_D->query_save_dbase();
+    elapsed = perf_counter_ns() - start;
+    emit("dbase.query_save_dbase", "calls", BENCH_ROUNDS, elapsed);
+}
+
+private void bench_objects() {
+    string *paths = ({
+        "/d/city/beidajie1",
+        "/d/city/kedian",
+        "/d/city/wumiao",
+        "/d/city/dongdajie1",
+        "/d/shaolin/andao1",
+        "/d/wudang/cangjingge",
+        "/d/huashan/chaoyang",
+        "/d/dali/atoubu",
+    });
+    object ob;
+    int start, elapsed, i, round;
+    string path;
+
+    // Warm every room once so compilation is not billed to steady state.
+    for (i = 0; i < sizeof(paths); i++) {
+        if (!objectp(ob = load_object(paths[i])))
+            error("cannot warm " + paths[i]);
+    }
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_OBJECT_ROUNDS; i++) {
+        path = paths[i % sizeof(paths)];
+        if (!objectp(ob = load_object(path)))
+            error("cannot load " + path);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("object.load_room", "calls", BENCH_OBJECT_ROUNDS, elapsed);
+
+    // Loading a fresh copy of the same program forces program compilation.
+    start = perf_counter_ns();
+    for (round = 0; round < BENCH_RELOAD_ROUNDS / 8; round++) {
+        for (i = 0; i < 8; i++) {
+            path = paths[i];
+            if (objectp(ob = find_object(path))) destruct(ob);
+            if (!objectp(ob = load_object(path)))
+                error("cannot reload " + path);
+        }
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("object.reload_room", "calls", BENCH_RELOAD_ROUNDS, elapsed);
+}
+
+private void bench_message() {
+    object me;
+    int start, elapsed, i;
+
+    me = new("/tests/bench_actor");
+    message("vision", "bench message\n", me);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        message("vision", "bench message\n", me);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("message.vision_single", "calls", BENCH_ROUNDS, elapsed);
+    destruct(me);
+}
+
+private void bench_commands_outdoor() {
+    object me, room, look_ob;
+    int start, elapsed, i;
+    mixed err;
+    string s;
+
+    room = new("/inherit/room/room");
+    room->set("short", "基准室外房间");
+    room->set("long", "这是一间用于隔离基准测试的室外房间。\n");
+    room->set("outdoors", "outdoor");
+    room->set("exits", ([ "north": "/d/city/beidajie1" ]));
+    me = new("/tests/bench_actor");
+    me->move(room);
+    look_ob = load_object(COMMAND_D->find_command("look", PLR_PATH));
+
+    err = catch(look_ob->look_room(me, room, 0));
+    if (err) error("outdoor look_room warm failed: " + err);
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(look_ob->look_room(me, room, 0));
+        if (err) error("outdoor look_room failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("look.look_room_outdoor", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(room->query("outdoors"));
+        if (err) error("outdoor query failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("look.room_outdoors_query", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++) {
+        err = catch(NATURE_D->outdoor_room_description());
+        if (err) error("outdoor description failed: " + err);
+    }
+    elapsed = perf_counter_ns() - start;
+    emit("nature.outdoor_room_description", "calls", BENCH_ROUNDS, elapsed);
+
+    start = perf_counter_ns();
+    for (i = 0; i < BENCH_ROUNDS; i++)
+        s = color_filter("plain outdoor description without placeholders");
+    elapsed = perf_counter_ns() - start;
+    emit("ansi.color_filter_plain", "calls", BENCH_ROUNDS, elapsed);
+
+    destruct(me);
+    destruct(room);
+}
+
+void run() {
+    bench_command_lookup();
+    bench_emote();
+    bench_channel();
+    bench_chinese();
+    bench_time();
+    bench_event();
+    bench_commands();
+    bench_commands_outdoor();
+    bench_hp_parts();
+    bench_dbase();
+    bench_objects();
+    bench_message();
+
+    debug_message("BENCH JSON: " + json_encode(results));
+    master()->finish();
+    destruct(this_object());
+}
+
+void create() {}

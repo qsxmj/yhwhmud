@@ -1,0 +1,36 @@
+// Isolated player actor for benchmark probes; never touches real saves.
+#include <command.h>
+
+inherit USER_OB;
+
+void create() {
+    ::create();
+    seteuid(getuid());
+    set_name("测客", ({ "bench" }));
+    set("gender", "男性");
+    set("age", 25);
+    set("str", 40);
+    set("int", 30);
+    set("con", 30);
+    set("dex", 30);
+    set("combat_exp", 10000);
+    set("kar", 30);
+    set("max_qi", 10000);
+    set("eff_qi", 10000);
+    set("qi", 10000);
+    set("max_jing", 10000);
+    set("eff_jing", 10000);
+    set("jing", 10000);
+    set("neili", 10000);
+    set("max_neili", 10000);
+    set_max_encumbrance(1000000);
+}
+
+string query_save_file() { return "/data/test_bench"; }
+string *query_path() { return PLR_PATH; }
+
+int logon() {
+    enable_player();
+    set_heart_beat(0);
+    return 1;
+}

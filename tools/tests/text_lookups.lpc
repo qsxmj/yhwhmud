@@ -1,0 +1,228 @@
+// Real command, map files and dictionary, all in the disposable test MUDLIB.
+#include <ansi.h>
+
+private mapping places = ([
+    "city": ({ "中央广场", "东大街", "西大街", "北大街", "南大街", "钱庄", "书院", "武庙",
+        "醉仙楼", "武道场", "马厩", "春来茶馆", "衙门", "杂货铺", "丽春院", "当铺" }),
+    "hangzhou": ({ "曲院风荷", "花港观鱼", "灵隐寺", "青石道", "黄龙洞", "断桥", "龙井", "梅庄",
+        "黄泥岭", "平湖秋月", "大雄宝殿", "苏堤", "孤山", "虎跑泉", "玉泉", "六和塔" }),
+    "shaolin": ({ "罗汉堂一部", "罗汉堂二部", "罗汉堂三部", "罗汉堂四部", "罗汉堂五部",
+        "罗汉堂六部", "罗汉堂七部", "罗汉堂八部", "罗汉堂九部", "大雄宝殿", "练武场", "竹林小道",
+        "广场", "方丈室", "达摩院", "山门殿" }),
+]);
+
+private void report(string label, int *times) {
+    debug_message(sprintf("LOOKUP %s %d ns", label, sort_array(times, 1)[sizeof(times) / 2]));
+}
+
+private int view_maps(object player) {
+    string area;
+    int start;
+
+    player->clear_output();
+    start = time_ns();
+    foreach (area in ({ "city", "hangzhou", "shaolin" })) {
+        player->delete("busy");
+        "/cmds/std/map"->main(player, area);
+    }
+    return time_ns() - start;
+}
+
+private void test_maps() {
+    object player, other, visitor;
+    string city, area, result, batch, other_batch, sparse_batch;
+    int i, start;
+    int *single, *maps, *other_maps, *sparse, *combined;
+
+    load_object(MAP_D);
+    load_object("/cmds/std/map");
+    player = new("/tests/object");
+    player->set("map", places);
+    other = new("/tests/object");
+    other->set("map", ([
+        "city": ({ "东西街", "药铺", "马庄", "擂台", "成衣店", "汉水南岸", "大驿道", "东门",
+            "北门", "客店", "西门大道", "关洛道", "扬州渡", "扇庄", "南门", "打铁铺" }),
+        "hangzhou": ({ "山路", "宝石山", "洪春桥", "楼外楼", "岳坟", "保淑塔", "郭庄", "书院",
+            "柳浪桥", "铁匠铺", "刘庄", "天王殿", "天外天", "净慈寺", "碎石路", "铜矿山" }),
+        "shaolin": ({ "般若堂一部", "般若堂二部", "般若堂三部", "般若堂四部", "般若堂五部",
+            "般若堂六部", "般若堂七部", "般若堂八部", "般若堂九部", "达摩洞", "千佛殿", "方丈楼",
+            "地藏殿", "茶室", "东侧殿", "西侧殿" }),
+    ]));
+    visitor = new("/tests/object");
+    visitor->set("map", ([ "city": ({ "中央广场" }), "hangzhou": ({ "灵隐寺" }),
+        "shaolin": ({ "方丈室" }) ]));
+    maps = allocate(7);
+    combined = allocate(7);
+    sparse = allocate(7);
+    other_maps = allocate(7);
+    single = allocate(7);
+    report("maps_first", ({ view_maps(player) }));
+    batch = player->transcript();
+    report("other_first", ({ view_maps(other) }));
+    other_batch = other->transcript();
+    view_maps(visitor);
+    sparse_batch = visitor->transcript();
+    master()->check(strsrch(other_batch, WHT + "药铺" + NOR) >= 0 &&
+        strsrch(other_batch, WHT + "中央广场" + NOR) < 0, "independent player marks");
+    city = MAP_D->query_maps("city");
+    MAP_D->mark_map(city, "中央广场");
+    for (i = 0; i < sizeof(maps); i++) {
+        start = time_ns();
+        maps[i] = view_maps(player);
+        other_maps[i] = view_maps(other);
+        sparse[i] = view_maps(visitor);
+        combined[i] = time_ns() - start;
+        master()->check(visitor->transcript() == sparse_batch, "sparse exploration output stable");
+        master()->check(player->transcript() == batch, "stable map command output");
+        master()->check(other->transcript() == other_batch, "second player output stable");
+        start = time_ns();
+        result = MAP_D->mark_map(city, "中央广场");
+        single[i] = time_ns() - start;
+        master()->check(strsrch(result, "@R中央广场@N") >= 0, "single map location");
+    }
+    foreach (area in ({ "中央广场", "灵隐寺", "罗汉堂一部" }))
+        master()->check(strsrch(batch, WHT + area + NOR) >= 0, "marked " + area);
+    master()->check(write_file("/maps.txt", result + batch + other_batch + sparse_batch, 1),
+        "capture map output");
+    report("single", single);
+    report("maps", maps);
+    report("other_maps", other_maps);
+    report("sparse", sparse);
+    report("combined", combined);
+}
+
+private void test_map_cases() {
+    object player, room;
+    string original, output, name, area, text, source;
+    mixed *locations;
+    int i;
+
+    source = read_file("/help/map_yz");
+    original = MAP_D->query_maps("city");
+    player = new("/tests/object");
+    room = new("/tests/object");
+    room->set("outdoors", "dali");
+    room->set("name", "藏经室");
+    output = MAP_D->marked_map(room);
+    master()->check(strsrch(output, HIC + "藏经室" + NOR) >= 0, "match on second map");
+    room->set("name", "无此地点");
+    master()->check(MAP_D->marked_map(room) == color_filter(read_file("/help/map_dl")),
+        "unmatched multi-file location shows first map");
+    foreach (locations in ({ ({}), ({ 0, 42 }), ({ "东大街", 0, "武庙" }), ({ "中央广场" }),
+        ({ "广场", "中央广场" }), ({ "中央广场", "广场" }), ({ "武庙", "武庙" }) })) {
+        player->set("map", ([ "city": locations ]));
+        player->delete("busy");
+        player->clear_output();
+        master()->check("/cmds/std/map"->main(player, "扬州") && player->query("busy") == 2,
+            "view by Chinese name and preserve busy time");
+        output += player->transcript();
+        master()->check(MAP_D->query_maps("city") == original, "no marks in source");
+    }
+    foreach (area in ({ "city", "hangzhou", "shaolin" })) {
+        text = MAP_D->query_maps(area);
+        foreach (name in places[area]) {
+            room->set("outdoors", area);
+            room->set("name", name);
+            master()->check(MAP_D->marked_map(room) == replace_string(replace_string(
+                MAP_D->mark_map(text, name), "@R", HIC), "@N", NOR), "single location " + name);
+        }
+    }
+    master()->check(MAP_D->mark_map("天台--天  \n    台", "天台") ==
+        "@R天台@N--@R天@N  \n    @R台@N\n", "horizontal and vertical matches");
+    master()->check(MAP_D->mark_map("天台--天  \n      台", "天台") ==
+        "@R天台@N--天  \n      台\n", "misaligned columns do not match");
+    master()->check(MAP_D->mark_map(" 大雄\n 宝殿", "大雄宝殿") == " @R大雄@N\n @R宝殿@N\n",
+        "wrapped name");
+    master()->check(MAP_D->mark_map(" 大雄\n 宝殿", "大雄宝塔") == " 大雄\n 宝殿\n",
+        "partial match leaves no marks");
+    master()->check(MAP_D->get_map_line("甲@R乙@N丙", 1, 1) == "@R乙@N", "marked slice");
+    master()->check(MAP_D->get_map_line("甲@R乙@N丙", 2, -1) == "@N丙", "suffix boundary");
+    master()->check(MAP_D->get_map_line("甲@R乙@N丙", 3, -1) == "", "end boundary");
+    for (i = 0; i < 10; i++) {
+        text = sprintf("%d号街--茶馆\n", i);
+        master()->check(write_file("/help/map_yz", text, 1), "edit temporary map");
+        room->set("outdoors", "city");
+        room->set("name", "茶馆");
+        master()->check(MAP_D->marked_map(room) == replace_string(text, "茶馆", HIC + "茶馆" + NOR),
+            "immediate equal-size map changes");
+    }
+    master()->check(write_file("/help/map_yz", source, 1) && MAP_D->query_maps("city") == original,
+        "re-read original after eviction");
+    master()->check(write_file("/maps.txt", output), "capture map cases");
+}
+
+private void compare_map_files() {
+    string file, name, text;
+    string *files;
+
+    files = sort_array(get_dir("/help/map_*"), 1);
+    foreach (file in files) {
+        text = color_filter(read_file("/help/" + file));
+        foreach (name in ({ "大街", "山门", "客店", "广场" })) text = MAP_D->mark_map(text, name);
+        master()->check(write_file("/maps.txt", file + "\n" + text), "capture " + file);
+    }
+    debug_message(sprintf("LOOKUP files %d checked", sizeof(files)));
+}
+
+private void test_dictionary() {
+    object chinese;
+    mapping snapshot;
+    string name, key, saved, first;
+    string *names;
+    int i, start, restored;
+    int *times;
+
+    chinese = load_object(CHINESE_D);
+    names = sort_array(values(chinese->data()), 1);
+    master()->check(sizeof(names) > 500, "public dictionary loaded");
+    debug_message(sprintf("LOOKUP dictionary entries %d", sizeof(names)));
+    times = allocate(7);
+    for (i = -1; i < sizeof(times); i++) {
+        start = time_ns();
+        foreach (name in names) chinese->find_skill(name);
+        if (i >= 0) times[i] = time_ns() - start;
+        else report("skill_first_batch", ({ time_ns() - start }));
+    }
+    report("skill", times);
+    foreach (name in names) {
+        key = chinese->find_skill(name);
+        master()->check(stringp(key) && chinese->chinese(key) == name, "reverse lookup " + name);
+    }
+    master()->check(!chinese->find_skill("测试译名"), "unknown name");
+    saved = read_file("/data/e2c_dict.o");
+    chinese->add_translate("test-a", "测试译名");
+    master()->check(chinese->find_skill("测试译名") == "test-a", "insert");
+    chinese->add_translate("test-b", "测试译名");
+    key = chinese->find_skill("测试译名");
+    master()->check(key == "test-a" || key == "test-b", "duplicate");
+    chinese->remove_translate(key);
+    key = key == "test-a" ? "test-b" : "test-a";
+    master()->check(chinese->find_skill("测试译名") == key, "remove duplicate");
+    chinese->add_translate(key, "测试改名");
+    master()->check(!chinese->find_skill("测试译名") && chinese->find_skill("测试改名") == key, "rename");
+    master()->check(chinese->save() && strsrch(read_file("/data/e2c_dict.o"), "reverse_dict") < 0,
+        "derived index is not persisted");
+    master()->check(write_file("/data/e2c_dict.o", saved, 1), "reset temporary dictionary");
+    start = time_ns();
+    restored = chinese->restore();
+    first = chinese->find_skill(names[0]);
+    report("restore_and_first", ({ time_ns() - start }));
+    master()->check(restored, "restore dictionary");
+    master()->check(stringp(first) && chinese->chinese(first) == names[0], "look up after restore");
+    master()->check(!chinese->find_skill("测试改名") && chinese->chinese(key) == key,
+        "restore invalidates old reverse lookup");
+#ifndef LOOKUP_BASELINE
+    snapshot = chinese->data();
+    snapshot[first] = "外部更改";
+    master()->check(chinese->chinese(first) == names[0] && chinese->find_skill(names[0]) == first,
+        "mutating a snapshot cannot desynchronize the index");
+#endif
+}
+
+void run() {
+    if (base_name(master()) != "/tests/master") error("Isolated test MUDLIB required.\n");
+    test_maps();
+    test_map_cases();
+    compare_map_files();
+    test_dictionary();
+}

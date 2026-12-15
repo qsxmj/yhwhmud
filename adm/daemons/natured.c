@@ -10,6 +10,8 @@
 
 nosave int current_day_phase = -1;
 nosave mapping *day_phase;
+// 各阶段展开颜色后的描述文本，阶段数据不变时无需每次重新展开。
+nosave string *phase_desc;
 
 private mapping *read_table(string file);
 
@@ -31,7 +33,19 @@ varargs int query_year(int t) { return query_localtime(t)[LT_YEAR]; }
 
 void create() {
     day_phase = read_table("/adm/etc/nature/day_phase");
+    phase_desc = 0;
     select_day_phase();
+}
+
+// 室外描述只随阶段数据与当前阶段变化，首次取用后按阶段缓存。
+private string *build_phase_desc() {
+    string *desc;
+    int i;
+
+    desc = allocate(sizeof(day_phase));
+    for (i = 0; i < sizeof(day_phase); i++)
+        desc[i] = color_filter(day_phase[i]["outcolor"] + "    " + day_phase[i]["desc_msg"] + "。\n");
+    return desc;
 }
 
 void update_day_phase() {
@@ -279,8 +293,9 @@ void event_night(object file) {
 }
 
 string outdoor_room_description() {
-    return color_filter(day_phase[current_day_phase]["outcolor"] + "    " +
-        day_phase[current_day_phase]["desc_msg"] + "。\n");
+    if (!arrayp(phase_desc)) phase_desc = build_phase_desc();
+    if (current_day_phase < 0 || current_day_phase >= sizeof(phase_desc)) return "";
+    return phase_desc[current_day_phase];
 }
 
 string game_time() {

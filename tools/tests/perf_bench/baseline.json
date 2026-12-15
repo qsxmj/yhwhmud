@@ -1,0 +1,345 @@
+{
+  "command.score_main": {
+    "name": "command.score_main",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 133600,
+    "avg_ns": 668
+  },
+  "channel.all_interactive": {
+    "name": "channel.all_interactive",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 17800,
+    "avg_ns": 89
+  },
+  "look.room_long": {
+    "name": "look.room_long",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 15600,
+    "avg_ns": 78
+  },
+  "hp.max_food_capacity": {
+    "name": "hp.max_food_capacity",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 293200,
+    "avg_ns": 1466
+  },
+  "command.look_main": {
+    "name": "command.look_main",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 34430600,
+    "avg_ns": 172153
+  },
+  "channel.me_name": {
+    "name": "channel.me_name",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 65800,
+    "avg_ns": 329
+  },
+  "channel.do_channel_party": {
+    "name": "channel.do_channel_party",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 1013400,
+    "avg_ns": 5067
+  },
+  "command.look_arg": {
+    "name": "command.look_arg",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 533000,
+    "avg_ns": 2665
+  },
+  "hp.single_deep_query": {
+    "name": "hp.single_deep_query",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 135200,
+    "avg_ns": 676
+  },
+  "nature.query_minute": {
+    "name": "nature.query_minute",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 53400,
+    "avg_ns": 267
+  },
+  "hp.explode_once": {
+    "name": "hp.explode_once",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 50600,
+    "avg_ns": 253
+  },
+  "message.vision_single": {
+    "name": "message.vision_single",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 24400,
+    "avg_ns": 122
+  },
+  "hp.query_entire_dbase": {
+    "name": "hp.query_entire_dbase",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 11200,
+    "avg_ns": 56
+  },
+  "event.query_event_list": {
+    "name": "event.query_event_list",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 22600,
+    "avg_ns": 113
+  },
+  "event.at_after": {
+    "name": "event.at_after",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 358800,
+    "avg_ns": 1794
+  },
+  "emote.do_emote": {
+    "name": "emote.do_emote",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 210200,
+    "avg_ns": 1051
+  },
+  "look.look_room": {
+    "name": "look.look_room",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 33529800,
+    "avg_ns": 167649
+  },
+  "nature.query_localtime_at": {
+    "name": "nature.query_localtime_at",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 187400,
+    "avg_ns": 937
+  },
+  "chinese.number_small": {
+    "name": "chinese.number_small",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 79800,
+    "avg_ns": 399
+  },
+  "hp.five_deep_queries": {
+    "name": "hp.five_deep_queries",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 486000,
+    "avg_ns": 2430
+  },
+  "time.query_game_time": {
+    "name": "time.query_game_time",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 24200,
+    "avg_ns": 121
+  },
+  "nature.query_localtime": {
+    "name": "nature.query_localtime",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 47200,
+    "avg_ns": 236
+  },
+  "hp.feature_queries_sum": {
+    "name": "hp.feature_queries_sum",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 1939600,
+    "avg_ns": 9698
+  },
+  "emote.query_emote": {
+    "name": "emote.query_emote",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 126600,
+    "avg_ns": 633
+  },
+  "channel.do_channel_rumor": {
+    "name": "channel.do_channel_rumor",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 654200,
+    "avg_ns": 3271
+  },
+  "look.has_quest_real": {
+    "name": "look.has_quest_real",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 30589800,
+    "avg_ns": 152949
+  },
+  "object.load_room": {
+    "name": "object.load_room",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 21200,
+    "avg_ns": 106
+  },
+  "look.look_room_assigner": {
+    "name": "look.look_room_assigner",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 69365800,
+    "avg_ns": 346829
+  },
+  "look.inventory": {
+    "name": "look.inventory",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 30033400,
+    "avg_ns": 150167
+  },
+  "look.room_short": {
+    "name": "look.room_short",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 15800,
+    "avg_ns": 79
+  },
+  "hp.query_deep_path": {
+    "name": "hp.query_deep_path",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 119800,
+    "avg_ns": 599
+  },
+  "object.reload_room": {
+    "name": "object.reload_room",
+    "unit": "calls",
+    "rounds": 32,
+    "total_ns": 140399200,
+    "avg_ns": 4387475
+  },
+  "channel.channel_log": {
+    "name": "channel.channel_log",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 42600,
+    "avg_ns": 213
+  },
+  "hp.query_int": {
+    "name": "hp.query_int",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 305000,
+    "avg_ns": 1525
+  },
+  "channel.query_registered": {
+    "name": "channel.query_registered",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 29800,
+    "avg_ns": 149
+  },
+  "channel.do_channel_chat": {
+    "name": "channel.do_channel_chat",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 1049800,
+    "avg_ns": 5249
+  },
+  "hp.query_experience_limit": {
+    "name": "hp.query_experience_limit",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 262200,
+    "avg_ns": 1311
+  },
+  "command.hp_main": {
+    "name": "command.hp_main",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 3926000,
+    "avg_ns": 19630
+  },
+  "channel.ultrap": {
+    "name": "channel.ultrap",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 128000,
+    "avg_ns": 640
+  },
+  "command.rehash_4dirs": {
+    "name": "command.rehash_4dirs",
+    "unit": "rounds",
+    "rounds": 16,
+    "total_ns": 23123600,
+    "avg_ns": 1445225
+  },
+  "hp.query_craze": {
+    "name": "hp.query_craze",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 10800,
+    "avg_ns": 54
+  },
+  "chinese.reverse_lookup": {
+    "name": "chinese.reverse_lookup",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 27800,
+    "avg_ns": 139
+  },
+  "chinese.dict_lookup": {
+    "name": "chinese.dict_lookup",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 33000,
+    "avg_ns": 165
+  },
+  "chinese.number_large": {
+    "name": "chinese.number_large",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 360800,
+    "avg_ns": 1804
+  },
+  "channel.wizardp": {
+    "name": "channel.wizardp",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 2800,
+    "avg_ns": 14
+  },
+  "command.lookup_repeated": {
+    "name": "command.lookup_repeated",
+    "unit": "calls",
+    "rounds": 400,
+    "total_ns": 158800,
+    "avg_ns": 397
+  },
+  "dbase.set_get_roundtrip": {
+    "name": "dbase.set_get_roundtrip",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 147600,
+    "avg_ns": 738
+  },
+  "hp.query_potential_limit": {
+    "name": "hp.query_potential_limit",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 1059800,
+    "avg_ns": 5299
+  },
+  "dbase.query_save_dbase": {
+    "name": "dbase.query_save_dbase",
+    "unit": "calls",
+    "rounds": 200,
+    "total_ns": 22200,
+    "avg_ns": 111
+  }
+}

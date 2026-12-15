@@ -10,6 +10,9 @@ inherit F_SAVE;
 inherit F_DBASE;
 mapping emote;
 
+// 展开后的表情定义按 pattern 缓存；emote 变更时整体失效。
+nosave private mapping emote_cache;
+
 //      The emote mapping contains the data base of emote definitions. Each emote
 //      is defined in a sub-mapping with the following structure:
 //
@@ -46,6 +49,7 @@ mapping query_emote(string pattern);
 void create() {
     if (!restore() && !mapp(emote))
         emote = ([]);
+    emote_cache = 0;
 }
 
 int remove() {
@@ -300,6 +304,7 @@ int set_emote(string pattern, mapping def, int raw) {
         data[MSG_TARGET] = def["target"];
 
     emote[pattern] = data;
+    emote_cache = 0;
     if (!raw) save();
 
     return 1;
@@ -307,6 +312,7 @@ int set_emote(string pattern, mapping def, int raw) {
 
 int delete_emote(string pattern) {
     map_delete(emote, pattern);
+    emote_cache = 0;
     save();
     return 1;
 }
@@ -322,6 +328,9 @@ mapping query_emote(string pattern) {
 
     if (undefinedp(data = emote[pattern]))
         return 0;
+
+    if (mapp(emote_cache) && mapp(emote_cache[pattern]))
+        return emote_cache[pattern];
 
     if (mapp(data))
         return data;
@@ -361,6 +370,9 @@ mapping query_emote(string pattern) {
     else if (stringp(temp))
         def["target"] = replace_string(temp, "$n", "$p");
 
+    if (!mapp(emote_cache))
+        emote_cache = ([]);
+    emote_cache[pattern] = def;
     return def;
 }
 

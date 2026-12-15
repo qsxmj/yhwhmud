@@ -211,6 +211,23 @@ int look_room(object me, object env, int brief) {
     return 1;
 }
 
+// 只有登记为任务发布者的物品才可能带任务标记；先查索引避免每次查看
+// 房间都对每个物品支付任务接口的完整开销。
+private int has_quest_item(object me, object ob) {
+    mapping assigner;
+    string file;
+
+    if (!objectp(me) || !objectp(ob)) return 0;
+    assigner = QUEST_D->get_assigner_index();
+    if (!mapp(assigner)) return 0;
+    file = base_name(ob);
+    if (stringp(assigner[file]) || stringp(assigner[file + ".c"]) ||
+        stringp(assigner[file + ".lpc"])) {
+        return QUEST_D->hasQuest(me, ob);
+    }
+    return 0;
+}
+
 string desc_of_objects(object *obs) {
     int i;
 
@@ -220,15 +237,17 @@ string desc_of_objects(object *obs) {
     string short_name;
     string *dk;
     string league_name;
+    object me;
 
     if (obs && sizeof(obs) > 0) {
+        me = this_player();
         str = "";
         count = ([]);
         unit = ([]);
 
         for (i = 0; i < sizeof(obs); i++) {
 
-            if (!userp(obs[i]) && QUEST_D->hasQuest(this_player(), obs[i])) {
+            if (!userp(obs[i]) && has_quest_item(me, obs[i])) {
                 short_name = sprintf("%s", BLINK + HIY "！" NOR);
             } else
                 short_name = "";
@@ -268,9 +287,10 @@ string desc_of_objects(object *obs) {
 
 string look_all_inventory_of_room(object me, object env, int ret_str) {
     object *inv;
-    object *obs;
-
+    object *people, *chars, *items;
+    object ob;
     string str;
+    int i;
 
     if (!env || !me) return "";
 
@@ -279,15 +299,24 @@ string look_all_inventory_of_room(object me, object env, int ret_str) {
     inv = all_inventory(env);
     if (!sizeof(inv)) return str;
 
-    obs = filter_array(inv, (: $(me) != $1 && userp($1) && $(me)->visible($1) :));
-    str += desc_of_objects(obs);
+    // 一次遍历分类，避免三次 filter_array 重复遍历与闭包开销。
+    people = ({});
+    chars = ({});
+    items = ({});
+    for (i = 0; i < sizeof(inv); i++) {
+        ob = inv[i];
+        if (ob == me) continue;
+        if (userp(ob)) {
+            if (me->visible(ob)) people += ({ ob });
+        } else if (ob->is_character()) {
+            if (me->visible(ob)) chars += ({ ob });
+        } else
+            items += ({ ob });
+    }
 
-    obs = filter_array(inv, (: $(me) != $1 && !userp($1) && $1->is_character() &&
-        $(me)->visible($1) :));
-    str += desc_of_objects(obs);
-
-    obs = filter_array(inv, (: !$1->is_character() :), me);
-    str += desc_of_objects(obs);
+    str += desc_of_objects(people);
+    str += desc_of_objects(chars);
+    str += desc_of_objects(items);
 
     if (!ret_str)
         tell_object(me, str);
